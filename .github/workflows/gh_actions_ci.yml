@@ -56,8 +56,27 @@ jobs:
       - uses: actions/checkout@v6
       - name: Build
         run: bash tools/gha_debuggmp.sh
-  windows_2022:
+  windows_2022_x86:
     runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6
+      - uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniforge-version: latest
+          # See: https://github.com/conda-incubator/setup-miniconda?tab=readme-ov-file#example-14-remove-defaults-channel
+          conda-remove-defaults: "true"
+      - name: Build
+        shell: pwsh
+        run: |
+          conda install -y cmake gmp mpfr libflint mpc fmt libboost-devel
+          mkdir build
+          cd build
+          cmake ../ -G "Visual Studio 18 2026" -A arm64 -DMPPP_BUILD_TESTS=yes -DMPPP_WITH_BOOST_S11N=yes -DMPPP_WITH_FMT=yes -DMPPP_WITH_MPFR=yes -DMPPP_WITH_MPC=yes -DMPPP_WITH_FLINT=yes -DMPPP_ENABLE_IPO=yes
+          cmake --build . --config Release -j2
+          copy Release\mp++.dll test\Release\
+          ctest -j4 -V -C Release
+  windows_11_arm64:
+    runs-on: windows-11-arm
     steps:
       - uses: actions/checkout@v6
       - uses: conda-incubator/setup-miniconda@v4
